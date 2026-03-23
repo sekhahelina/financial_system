@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class FraudService {
 
-  private static final double FRAUD_LIMIT = 50000.0;
+  private static final double FRAUD_LIMIT = 100000.0;
 
   public boolean isSuspicious(Double amount) {
     if (amount == null) return false;

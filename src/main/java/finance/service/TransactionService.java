@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -23,15 +24,18 @@ public class TransactionService {
     private final AccountRepository accountRepository;
     private final FraudService fraudService;
     private final LimitService limitService;
+    private final CurrencyConverter currencyConverter;
 
     public TransactionService(TransactionRepository transactionRepository,
                               AccountRepository accountRepository,
                               FraudService fraudService,
-                              LimitService limitService) {
+                              LimitService limitService,
+                              CurrencyConverter currencyConverter) {
         this.transactionRepository = transactionRepository;
         this.accountRepository = accountRepository;
         this.fraudService = fraudService;
         this.limitService = limitService;
+        this.currencyConverter = currencyConverter;
     }
 
     @Transactional
@@ -50,19 +54,31 @@ public class TransactionService {
         // 2. Перевірка денного ліміту
         limitService.checkAndUpdateLimit(fromAccountId, amount);
 
+        // 3. Перевірка балансу
         if (fromAccount.getBalance() < amount) {
             throw new TransactionExceptionHandler.InsufficientFundsException(fromAccountId);
         }
+
+        // 4. Конвертація якщо валюти різні
+        String fromCurrency = fromAccount.getCurrency().name();
+        String toCurrency   = toAccount.getCurrency().name();
+        Double convertedAmount = currencyConverter.convert(amount, fromCurrency, toCurrency);
+
+        // 5. Переказ з урахуванням конвертації
         fromAccount.setBalance(fromAccount.getBalance() - amount);
-        toAccount.setBalance(toAccount.getBalance() + amount);
+        toAccount.setBalance(toAccount.getBalance() + convertedAmount);
         accountRepository.save(fromAccount);
         accountRepository.save(toAccount);
 
-        // 4. Зберігаємо транзакцію
+        // 6. Зберігаємо транзакцію
         Transaction transaction = new Transaction();
         transaction.setFromAccount(fromAccount);
         transaction.setToAccount(toAccount);
         transaction.setAmount(amount);
+        transaction.setConvertedAmount(convertedAmount);
+        transaction.setExchangeRate(
+                Math.round((convertedAmount / amount) * 100.0) / 100.0
+        );
         transaction.setStatus("COMPLETED");
         transaction.setTimestamp(LocalDateTime.now());
         return transactionRepository.save(transaction);

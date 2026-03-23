@@ -32,7 +32,6 @@ public class AccountService {
         return repository.findAll();
     }
 
-    // Баг #7: якщо передано обидва параметри — застосовуємо обидва фільтри
     public List<Account> getFiltered(Currency currency, Double minBalance) {
         if (currency != null && minBalance != null) {
             return repository.findByCurrencyAndBalanceGreaterThanEqual(currency, minBalance);
@@ -68,8 +67,6 @@ public class AccountService {
         return repository.save(existing);
     }
 
-    // Баг #4: раніше видалення падало з SQL constraint violation, якщо є транзакції.
-    // Тепер перевіряємо наявність транзакцій перед видаленням.
     @Transactional
     public void delete(Long id) {
         if (!repository.existsById(id)) {

@@ -20,18 +20,24 @@ public class Transaction {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotNull(message = "Рахунок відправника обов'язковий")
     @ManyToOne
     @JoinColumn(name = "from_account_id")
     private Account fromAccount;
 
-    @NotNull(message = "Рахунок отримувача обов'язковий")
     @ManyToOne
     @JoinColumn(name = "to_account_id")
     private Account toAccount;
 
-    @Positive(message = "Сума має бути більшою за нуль")
+    @Positive
     private Double amount;
+
+    // ← НОВІ ПОЛЯ
+    @Column(name = "converted_amount")
+    private Double convertedAmount;
+
+    @Column(name = "exchange_rate")
+    private Double exchangeRate;
+    // ← кінець нових полів
 
     private LocalDateTime timestamp;
     private String status;
